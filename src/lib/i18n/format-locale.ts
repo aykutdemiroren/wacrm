@@ -7,6 +7,7 @@ const BY_APP_LOCALE: Record<string, string> = {
   en: "en-US",
   es: "es",
   ko: "ko-KR",
+  tr: "tr-TR",
 };
 
 export const APP_FORMAT_LOCALE: string | undefined =

@@ -16,7 +16,8 @@ function latestFunctionBody(functionName: string): string {
   );
   const latest = migrations.filter(({ sql }) => header.test(sql)).at(-1);
   if (!latest) throw new Error(`${functionName} is not defined in any migration`);
-  const start = latest.sql.search(header);
+  // Birlesik migration tek dosyada: ayni fonksiyonun SON tanimini al.
+  const start = Math.max(...[...latest.sql.matchAll(new RegExp(header.source, "gi"))].map((m) => m.index ?? 0));
   const bodyStart = latest.sql.indexOf("$$", start);
   const bodyEnd = latest.sql.indexOf("$$", bodyStart + 2);
   return latest.sql.slice(bodyStart + 2, bodyEnd);
@@ -31,10 +32,14 @@ const membershipCheck =
 
 describe("account membership integrity migrations", () => {
   it("leaves no client INSERT policy on profiles", () => {
-    const created = lastMigrationMatching(/create\s+policy\s+profiles_insert\b/i);
-    const dropped = lastMigrationMatching(/drop\s+policy\s+if\s+exists\s+profiles_insert\b/i);
-    expect(dropped).toBeDefined();
-    expect(created === undefined || created < dropped!).toBe(true);
+    // Birleşik tek dosyada sıra, dosya adı yerine metin içindeki konumla karşılaştırılır.
+    const all = migrations.map(({ sql }) => sql).join("\n");
+    const lastIndex = (pattern: RegExp) =>
+      Math.max(-1, ...[...all.matchAll(new RegExp(pattern.source, "gi"))].map((m) => m.index ?? -1));
+    const created = lastIndex(/create\s+policy\s+profiles_insert\b/i);
+    const dropped = lastIndex(/drop\s+policy\s+if\s+exists\s+profiles_insert\b/i);
+    expect(dropped).toBeGreaterThanOrEqual(0);
+    expect(created < dropped).toBe(true);
   });
 
   it("guards profile inserts as well as updates", () => {
@@ -107,7 +112,7 @@ describe("account membership integrity migrations", () => {
           .filter(({ sql }) => sql.includes(`CREATE POLICY "${policy}"`))
           .at(-1);
         expect(latest, policy).toBeDefined();
-        const start = latest!.sql.indexOf(`CREATE POLICY "${policy}"`);
+        const start = latest!.sql.lastIndexOf(`CREATE POLICY "${policy}"`);
         const statement = latest!.sql.slice(start, latest!.sql.indexOf(";", start));
         expect(statement, policy).toContain("p.account_role IN ('owner', 'admin', 'agent')");
       }

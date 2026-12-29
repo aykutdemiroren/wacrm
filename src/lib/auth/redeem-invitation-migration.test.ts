@@ -34,7 +34,8 @@ function latestFunctionBody(functionName: string): string {
   const header = new RegExp(`create\\s+or\\s+replace\\s+function\\s+public\\.${functionName}\\s*\\(`, "i");
   const latest = migrations.filter(({ sql }) => header.test(sql)).at(-1);
   if (!latest) throw new Error(`${functionName} is not defined in any migration`);
-  const start = latest.sql.search(header);
+  // Birlesik migration tek dosyada: ayni fonksiyonun SON tanimini al.
+  const start = Math.max(...[...latest.sql.matchAll(new RegExp(header.source, "gi"))].map((m) => m.index ?? 0));
   const bodyStart = latest.sql.indexOf("$$", start);
   const bodyEnd = latest.sql.indexOf("$$", bodyStart + 2);
   return latest.sql.slice(bodyStart + 2, bodyEnd);

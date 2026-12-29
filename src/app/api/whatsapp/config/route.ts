@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { createMockClient, isOfflineMockMode } from '@/lib/supabase/mock-client'
 import {
   ForbiddenError,
   UnauthorizedError,
@@ -38,6 +39,9 @@ const t = getT('Api')
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _adminClient: any = null
 function supabaseAdmin() {
+  if (isOfflineMockMode()) {
+    return createMockClient()
+  }
   if (!_adminClient) {
     _adminClient = createAdminClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,

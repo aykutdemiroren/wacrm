@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { isOfflineMockMode } from "@/lib/supabase/mock-client";
 import type { User } from "@supabase/supabase-js";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import {
@@ -336,6 +337,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // profile enriches async. Callers that need to branch on
           // profile data gate on `profileLoading` instead.
           fetchProfile(currentUser.id);
+        } else if (isOfflineMockMode()) {
+          // Auto sign-in with local demo credentials only in offline mock mode
+          const { data: signInData } = await supabase.auth.signInWithPassword({
+            email: "demo@wacrm.local",
+            password: "demo",
+          });
+          if (!mounted) return;
+          const demoUser = signInData.session?.user ?? null;
+          setUser(demoUser);
+          if (demoUser) {
+            fetchProfile(demoUser.id);
+          } else {
+            setProfileLoading(false);
+          }
         } else {
           // No user → no profile to load. Flip profileLoading off so
           // pages that gate on it don't wait forever on the logged-out

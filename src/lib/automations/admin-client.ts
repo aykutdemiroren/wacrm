@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createMockClient, isOfflineMockMode } from '@/lib/supabase/mock-client'
 
 // Lazy, shared service-role client for automation engine work.
 // Mirrors the pattern used by the webhook handler
@@ -6,6 +7,9 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 let _adminClient: SupabaseClient | null = null
 
 export function supabaseAdmin(): SupabaseClient {
+  if (isOfflineMockMode()) {
+    return createMockClient()
+  }
   if (!_adminClient) {
     _adminClient = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,

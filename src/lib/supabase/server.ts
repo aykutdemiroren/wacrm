@@ -1,7 +1,12 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { createMockClient, isOfflineMockMode } from './mock-client'
 
 export async function createClient() {
+  if (isOfflineMockMode()) {
+    return createMockClient()
+  }
+
   const cookieStore = await cookies()
 
   return createServerClient(
